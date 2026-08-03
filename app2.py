@@ -5,11 +5,10 @@ import time
 import os
 import json
 from selenium import webdriver
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.firefox.service import Service
+from selenium.webdriver.firefox.options import Options
 from selenium.webdriver.common.by import By
-from webdriver_manager.chrome import ChromeDriverManager
-from webdriver_manager.core.os_manager import ChromeType
+from webdriver_manager.firefox import GeckoDriverManager
 
 # -----------------------------------------------------------------------------
 # 1. DATABASE MANAGEMENT (LOCAL JSON FILE)
@@ -17,14 +16,12 @@ from webdriver_manager.core.os_manager import ChromeType
 DB_FILE = "database.json"
 
 def load_db():
-    """Loads the database from the local JSON file."""
     if not os.path.exists(DB_FILE):
         return {}
     with open(DB_FILE, "r") as f:
         return json.load(f)
 
 def save_db(data):
-    """Saves the database back to the local JSON file."""
     with open(DB_FILE, "w") as f:
         json.dump(data, f, indent=4)
 
@@ -71,24 +68,21 @@ if 'active_gst_id' not in st.session_state:
     st.session_state['active_gst_id'] = None
 
 # -----------------------------------------------------------------------------
-# CLOUD AUTOMATION FUNCTION (HEADLESS RELAY FOR STREAMLIT CLOUD)
+# CLOUD AUTOMATION FUNCTION (FIREFOX HEADLESS RELAY)
 # -----------------------------------------------------------------------------
 def init_headless_browser(gst_id, password):
-    st.info(f"⚡ Initializing cloud browser for GST ID: {gst_id}... Please wait.")
+    st.info(f"⚡ Initializing cloud Firefox browser for GST ID: {gst_id}... Please wait.")
     
-    chrome_options = Options()
-    chrome_options.add_argument("--headless")
-    chrome_options.add_argument("--no-sandbox")
-    chrome_options.add_argument("--disable-dev-shm-usage")
-    chrome_options.add_argument("--disable-gpu")
-    chrome_options.add_argument("--window-size=1920,1080")
+    firefox_options = Options()
+    firefox_options.add_argument("--headless")
+    firefox_options.add_argument("--window-size=1920,1080")
     
     try:
-        service = Service(ChromeDriverManager(chrome_type=ChromeType.CHROMIUM).install())
-        driver = webdriver.Chrome(service=service, options=chrome_options)
+        service = Service(GeckoDriverManager().install())
+        driver = webdriver.Firefox(service=service, options=firefox_options)
         
         driver.get("https://services.gst.gov.in/services/login")
-        time.sleep(3)
+        time.sleep(4) 
         
         driver.find_element(By.ID, "username").send_keys(str(gst_id))
         driver.find_element(By.ID, "user_pass").send_keys(str(password))
@@ -114,7 +108,7 @@ def submit_captcha(captcha_text):
             driver.find_element(By.ID, "captcha").send_keys(captcha_text)
             login_btn = driver.find_element(By.XPATH, "//button[contains(text(),'Login')]")
             driver.execute_script("arguments[0].click();", login_btn)
-            time.sleep(3)
+            time.sleep(4)
             
             result_screenshot = driver.get_screenshot_as_png()
             st.success("✅ Login action submitted to GST portal!")
